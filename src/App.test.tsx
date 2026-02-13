@@ -141,4 +141,37 @@ describe('Regression: cold load race condition between lazy pages and UserContex
     expect(screen.getByText('App Header')).toBeInTheDocument();
     expect(screen.getByText('App Footer')).toBeInTheDocument();
   });
+
+  // Regression test: PhoneVerificationGuard should not throw when context is not immediately available
+  it('should not throw useUser error when PhoneVerificationGuard renders outside UserProvider', () => {
+    // This test verifies the fix: PhoneVerificationGuard should handle missing context gracefully
+    // instead of throwing "useUser must be used within a UserProvider"
+    
+    expect(() => {
+      render(
+        <PhoneVerificationGuard>
+          <div data-testid="protected">Protected Content</div>
+        </PhoneVerificationGuard>
+      );
+    }).not.toThrow('useUser must be used within a UserProvider');
+
+    // Should show loading state instead of crashing
+    expect(screen.getByText('Loading guard...')).toBeInTheDocument();
+  });
+
+  // Regression test: PhoneVerificationGuard should work normally when context IS available
+  it('should work correctly when UserContext is available', async () => {
+    render(
+      <UserProvider>
+        <PhoneVerificationGuard>
+          <div data-testid="protected-content">Protected</div>
+        </PhoneVerificationGuard>
+      </UserProvider>
+    );
+
+    // Wait for user data to load and verify protected content is shown
+    await waitFor(() => {
+      expect(screen.getByTestId('protected-content')).toBeInTheDocument();
+    });
+  });
 });

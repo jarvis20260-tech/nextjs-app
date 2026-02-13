@@ -9,6 +9,15 @@ interface PhoneVerificationGuardProps {
 // Safe version that handles the case where context might not be ready
 // This prevents the race condition on cold load
 export function PhoneVerificationGuard({ children, fallback }: PhoneVerificationGuardProps) {
+  // First check if context is available to prevent "useUser must be used within a UserProvider" error
+  const context = useUserOrNull();
+
+  // If context is not available yet, show loading state instead of throwing
+  if (context === undefined) {
+    return <div>Loading guard...</div>;
+  }
+
+  // Now it's safe to use useUser() since we know context exists
   const { user, isLoading } = useUser();
 
   if (isLoading) {
